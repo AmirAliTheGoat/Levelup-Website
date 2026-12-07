@@ -14,6 +14,8 @@ import {
   calculateCartCount,
   parseSpeakerHash,
   removeFromCart,
+  sanitizeStoredCart,
+  sanitizeStoredOrders,
   updateCartQty,
   type CartItem,
   type CatalogFilterState,
@@ -57,19 +59,13 @@ function readInitialSpeakerId(): string {
   return SPEAKERS[0].id;
 }
 
+const VALID_PRODUCT_IDS = new Set(PRODUCTS.map((p) => p.id));
+
 function readStoredCart(): CartItem[] {
   try {
     const raw = window.localStorage.getItem(CART_STORAGE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is CartItem =>
-        typeof item?.productId === 'string' &&
-        typeof item?.quantity === 'number' &&
-        item.quantity > 0 &&
-        Boolean(getProductById(item.productId))
-    );
+    return sanitizeStoredCart(JSON.parse(raw), VALID_PRODUCT_IDS);
   } catch {
     return [];
   }
@@ -79,8 +75,7 @@ function readStoredOrders(): OrderRecord[] {
   try {
     const raw = window.localStorage.getItem(ORDERS_STORAGE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as OrderRecord[]) : [];
+    return sanitizeStoredOrders(JSON.parse(raw));
   } catch {
     return [];
   }
@@ -124,7 +119,23 @@ export function App() {
     }
   }, [orders]);
 
-  // Listen for #speaker/<slug> hash navigation
+  // Deep-link scroll on initial #speaker/<slug> load and hash navigation
+  useEffect(() => {
+    const scrollToSpeakersStage = () => {
+      const el = document.getElementById('speakers');
+      if (el) {
+        setActiveSection('speakers');
+        el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      }
+    };
+
+    const initialSlug = parseSpeakerHash(window.location.hash);
+    if (initialSlug && getSpeakerBySlug(initialSlug)) {
+      const rafId = window.requestAnimationFrame(scrollToSpeakersStage);
+      return () => window.cancelAnimationFrame(rafId);
+    }
+  }, [reducedMotion]);
+
   useEffect(() => {
     const onHashChange = () => {
       const slug = parseSpeakerHash(window.location.hash);
@@ -132,11 +143,16 @@ export function App() {
       const found = getSpeakerBySlug(slug);
       if (found) {
         setActiveSpeakerId(found.id);
+        const el = document.getElementById('speakers');
+        if (el) {
+          setActiveSection('speakers');
+          el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+        }
       }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [reducedMotion]);
 
   // Global Escape handler for modals and drawer
   useEffect(() => {
@@ -215,11 +231,21 @@ export function App() {
 
   const handleFilterCatalogBySpeaker = useCallback(
     (speakerId: string) => {
-      setCatalogFilter((prev) => ({ ...prev, speakerId }));
+      setCatalogFilter((prev) => ({
+        ...prev,
+        speakerId,
+        format: 'all',
+        query: '',
+      }));
       scrollToSection('catalog');
     },
     [scrollToSection]
   );
+
+  const handleOpenCart = useCallback(() => {
+    setToastMsg(null);
+    setCartOpen(true);
+  }, []);
 
   const handleAddToCart = useCallback((product: Product) => {
     setCart((prev) => addToCart(prev, product.id));
@@ -251,7 +277,7 @@ export function App() {
 
       <TopBar
         cartCount={cartCount}
-        onOpenCart={() => setCartOpen(true)}
+        onOpenCart={handleOpenCart}
         onNavigate={scrollToSection}
       />
 
@@ -310,7 +336,7 @@ export function App() {
 
           <nav
             aria-label="پیوندهای فوتر"
-            className="flex flex-wrap items-center justify-center gap-6 text-sm text-[#9a9890]"
+            className="flex flex-wrap items-center justify-center gap-2 text-sm text-[#9a9890] sm:gap-4"
           >
             <a
               href="#opening"
@@ -318,7 +344,7 @@ export function App() {
                 e.preventDefault();
                 scrollToSection('opening');
               }}
-              className="transition-colors hover:text-[#ecebe6]"
+              className="inline-flex min-h-[44px] items-center px-2.5 transition-colors hover:text-[#ecebe6]"
             >
               خانه
             </a>
@@ -328,7 +354,7 @@ export function App() {
                 e.preventDefault();
                 scrollToSection('speakers');
               }}
-              className="transition-colors hover:text-[#ecebe6]"
+              className="inline-flex min-h-[44px] items-center px-2.5 transition-colors hover:text-[#ecebe6]"
             >
               سخنرانان
             </a>
@@ -338,7 +364,7 @@ export function App() {
                 e.preventDefault();
                 scrollToSection('catalog');
               }}
-              className="transition-colors hover:text-[#ecebe6]"
+              className="inline-flex min-h-[44px] items-center px-2.5 transition-colors hover:text-[#ecebe6]"
             >
               کاتالوگ
             </a>
@@ -348,7 +374,7 @@ export function App() {
                 e.preventDefault();
                 scrollToSection('clips');
               }}
-              className="transition-colors hover:text-[#ecebe6]"
+              className="inline-flex min-h-[44px] items-center px-2.5 transition-colors hover:text-[#ecebe6]"
             >
               کلیپ‌ها
             </a>
@@ -356,14 +382,14 @@ export function App() {
               href="https://instagram.com/levelup.farsi"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono-ltr text-xs transition-colors hover:text-[#FFD400]"
+              className="font-mono-ltr inline-flex min-h-[44px] items-center px-2.5 text-xs transition-colors hover:text-[#FFD400]"
             >
               @levelup.farsi
             </a>
           </nav>
 
           <p className="font-mono-ltr text-xs tracking-[0.12em] text-[#9a9890]/70">
-            © LEVEL UP | FARSI — ALL RIGHTS RESERVED
+            © 2026 LEVEL UP | FARSI — ALL RIGHTS RESERVED
           </p>
         </div>
       </footer>
@@ -399,21 +425,18 @@ export function App() {
 
       <MobileBottomNav activeSection={activeSection} onNavigate={scrollToSection} />
 
-      {/* Non-intrusive live toast on cart add */}
-      {toastMsg && (
+      {/* Non-intrusive live toast on cart add (suppressed when cart drawer is already open) */}
+      {toastMsg && !cartOpen && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-x-4 bottom-20 z-50 flex items-center justify-between gap-3 rounded-2xl border border-[#FFD400]/55 bg-[#121210]/95 px-4 py-3 text-xs font-bold text-[#ecebe6] shadow-xl backdrop-blur-md md:inset-x-auto md:right-5 md:bottom-5 md:justify-start md:rounded-full md:px-5"
+          className="fixed inset-x-4 bottom-20 z-50 flex items-center justify-between gap-3 rounded-2xl border border-[#FFD400]/55 bg-[#121210]/95 px-4 py-1 text-xs font-bold text-[#ecebe6] shadow-xl backdrop-blur-md md:inset-x-auto md:right-5 md:bottom-5 md:justify-start md:rounded-full md:px-5"
         >
-          <span className="truncate">{toastMsg}</span>
+          <span className="truncate py-2">{toastMsg}</span>
           <button
             type="button"
-            onClick={() => {
-              setToastMsg(null);
-              setCartOpen(true);
-            }}
-            className="shrink-0 text-[#FFD400] underline underline-offset-4 hover:text-[#ffe040]"
+            onClick={handleOpenCart}
+            className="inline-flex min-h-[44px] shrink-0 items-center px-1.5 text-[#FFD400] underline underline-offset-4 hover:text-[#ffe040]"
           >
             مشاهده سبد
           </button>

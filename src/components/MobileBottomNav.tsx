@@ -19,7 +19,7 @@ export function MobileBottomNav({ activeSection, onNavigate }: MobileBottomNavPr
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[rgba(236,235,230,0.12)] bg-[#080808]/92 backdrop-blur-md md:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div className="grid h-16 grid-cols-4 items-center px-2">
+      <div className="grid h-14 grid-cols-4 items-center px-2">
         {ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = activeSection === id;
           return (

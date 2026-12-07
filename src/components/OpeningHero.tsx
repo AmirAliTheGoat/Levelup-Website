@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ArrowDownLeft } from 'lucide-react';
-import { toPersianDigits } from '../utils/catalog';
+import { formatToman, toPersianDigits } from '../utils/catalog';
+
+const FOLLOWER_COUNT = 9300;
+const FOLLOWER_TARGET = 10000;
 
 interface OpeningHeroProps {
   speakerCount: number;
@@ -70,16 +73,40 @@ export function OpeningHero({
 
       <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center">
         {/* Stepped LEVEL UP | FARSI brand lockup echoing the @levelup.farsi avatar */}
-        <div className="hero-mark mb-7 flex flex-col items-center gap-2">
-          <div className="font-en flex items-baseline gap-2.5 text-2xl tracking-[0.08em] text-[#ecebe6] md:text-3xl">
+        <div className="hero-mark mb-8 flex flex-col items-center gap-3">
+          <div className="font-en flex items-baseline gap-3 text-4xl leading-none tracking-[0.09em] text-[#ecebe6] sm:text-5xl md:text-[3.5rem]">
             <span>LEVEL UP</span>
-            <span className="text-sm tracking-[0.28em] text-[#9a9890]">| FARSI</span>
+            <span className="text-base tracking-[0.28em] text-[#9a9890] md:text-lg">| FARSI</span>
           </div>
           <p className="tabular-fa flex items-center gap-2 text-xs font-medium text-[#9a9890]">
             <span className="font-mono-ltr tracking-[0.12em]">@levelup.farsi</span>
             <span aria-hidden="true">·</span>
-            <span>۵٬۶۴۰+ دنبال‌کننده</span>
+            <span className="text-[#ecebe6]/90">{formatToman(FOLLOWER_COUNT)}+ دنبال‌کننده</span>
           </p>
+
+          {/* Subtle 10K milestone hairline */}
+          <div className="flex w-48 flex-col items-center gap-1.5">
+            <div
+              role="progressbar"
+              aria-label={`پیشرفت به سوی ${formatToman(FOLLOWER_TARGET)} دنبال‌کننده`}
+              aria-valuemin={0}
+              aria-valuemax={FOLLOWER_TARGET}
+              aria-valuenow={Math.min(FOLLOWER_COUNT, FOLLOWER_TARGET)}
+              className="h-[2px] w-full overflow-hidden rounded-full bg-[rgba(236,235,230,0.14)]"
+            >
+              <div
+                className="h-full w-full origin-right bg-[#FFD400]"
+                style={{ transform: `scaleX(${Math.min(1, FOLLOWER_COUNT / FOLLOWER_TARGET)})` }}
+              />
+            </div>
+            <p className="tabular-fa text-[11px] font-medium text-[#9a9890]">
+              <span>مسیر {formatToman(FOLLOWER_TARGET)} دنبال‌کننده</span>
+              <span aria-hidden="true"> · </span>
+              <span className="text-[#FFD400]">
+                {toPersianDigits(Math.min(100, Math.floor((FOLLOWER_COUNT / FOLLOWER_TARGET) * 100)))}٪
+              </span>
+            </p>
+          </div>
         </div>
 
         <h1 className="max-w-full">
@@ -91,9 +118,8 @@ export function OpeningHero({
           </span>
         </h1>
 
-        <p className="hero-sub mt-6 max-w-xl text-base leading-relaxed font-medium text-[#9a9890] [text-wrap:balance] md:text-lg">
-          ساختن نسخهٔ برتر خودت — سیستمی برای رشد. کتاب‌ها، سمینارها و کتاب‌های صوتیِ سخنرانان برتر
-          دنیا و اورجینال‌های لول‌آپ، اختصاصی و بومی‌سازی‌شده به زبان فارسی.
+        <p className="hero-sub mt-5 max-w-[34rem] text-[15px] leading-7 font-normal text-[#b0aea6] [text-wrap:balance] md:text-[17px] md:leading-8">
+          گزیدهٔ کتاب‌ها، سمینارها و آثار صوتی برترین سخنرانان دنیا همراه با مجموعهٔ اختصاصی لول‌آپ به فارسی.
         </p>
 
         {/* Primary & Secondary Actions */}
@@ -103,7 +129,7 @@ export function OpeningHero({
             onClick={onExploreSpeakers}
             className="inline-flex min-h-[52px] items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-[#FFD400] px-7 py-3 text-base font-black text-[#080808] transition-transform hover:scale-[1.02] hover:bg-[#ffe040] active:scale-[0.98]"
           >
-            <span>انتخاب سخنران و آثار</span>
+            <span>انتخاب نویسنده و آثار</span>
             <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
           </button>
 

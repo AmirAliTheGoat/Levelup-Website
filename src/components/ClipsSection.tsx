@@ -30,8 +30,7 @@ export function ClipsSection({
 
   const visibleClips = useMemo(() => {
     if (!onlyActiveSpeaker) return clips;
-    const matched = clips.filter((clip) => clip.speakerId === activeSpeaker.id);
-    return matched.length > 0 ? matched : clips;
+    return clips.filter((clip) => clip.speakerId === activeSpeaker.id);
   }, [clips, onlyActiveSpeaker, activeSpeaker.id]);
 
   return (
@@ -57,7 +56,7 @@ export function ClipsSection({
               type="button"
               onClick={() => setOnlyActiveSpeaker(false)}
               aria-pressed={!onlyActiveSpeaker}
-              className={`min-h-[40px] whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors ${
+              className={`min-h-[44px] whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors sm:min-h-[40px] ${
                 !onlyActiveSpeaker
                   ? 'border-[#FFD400] bg-[#FFD400] text-[#080808]'
                   : 'border-[rgba(236,235,230,0.16)] text-[#ecebe6]/85 hover:border-[rgba(236,235,230,0.38)]'
@@ -69,7 +68,7 @@ export function ClipsSection({
               type="button"
               onClick={() => setOnlyActiveSpeaker(true)}
               aria-pressed={onlyActiveSpeaker}
-              className={`min-h-[40px] whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors ${
+              className={`min-h-[44px] whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors sm:min-h-[40px] ${
                 onlyActiveSpeaker
                   ? 'border-[#FFD400] bg-[#FFD400] text-[#080808]'
                   : 'border-[rgba(236,235,230,0.16)] text-[#ecebe6]/85 hover:border-[rgba(236,235,230,0.38)]'
@@ -81,6 +80,20 @@ export function ClipsSection({
         </div>
 
         {/* Feed Poster Grid echoing @levelup.farsi Instagram Reels */}
+        {visibleClips.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-[rgba(236,235,230,0.12)] bg-[#10100f] px-6 py-14 text-center">
+            <p className="font-disp text-2xl text-[#ecebe6]">
+              هنوز کلیپ منتخبی برای {activeSpeaker.nameFa} ثبت نشده.
+            </p>
+            <button
+              type="button"
+              onClick={() => setOnlyActiveSpeaker(false)}
+              className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#FFD400] px-6 py-2 text-xs font-black text-[#080808] transition-colors hover:bg-[#ffe040]"
+            >
+              نمایش همهٔ کلیپ‌ها
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {visibleClips.map((clip) => {
             const speaker = speakerMap[clip.speakerId];
@@ -118,16 +131,19 @@ export function ClipsSection({
 
                   {/* Top Metadata Bar */}
                   <div className="absolute inset-x-4 top-4 z-10 flex items-center justify-between text-xs text-[#ecebe6]">
-                    <span className="font-mono-ltr text-[11px] tracking-[0.14em] text-[#ecebe6]/80">
-                      {toPersianDigits(clip.indexLabel)} · {clip.duration}
+                    <span className="tabular-fa text-[11px] text-[#ecebe6]/85">
+                      خلاصه ریلز ·{' '}
+                      <span className="font-mono-ltr tracking-[0.12em]">
+                        {toPersianDigits(clip.indexLabel)} · {toPersianDigits(clip.duration)}
+                      </span>
                     </span>
-                    <span className="font-mono-ltr inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#FFD400]">
+                    <span className="font-mono-ltr tabular-fa inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#FFD400]">
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                      {clip.viewsLabel}
+                      {toPersianDigits(clip.viewsLabel)}
                     </span>
                   </div>
 
-                  {/* Center Play Affordance */}
+                  {/* Center Reel Summary Affordance */}
                   <span
                     aria-hidden="true"
                     className="absolute inset-0 z-10 m-auto flex h-14 w-14 items-center justify-center rounded-full border border-[rgba(236,235,230,0.45)] bg-[#080808]/45 text-[#ecebe6] backdrop-blur-xs transition-transform duration-300 group-hover:scale-110 group-hover:border-[#FFD400] group-hover:text-[#FFD400]"
@@ -138,7 +154,7 @@ export function ClipsSection({
                   {/* Bottom Poster Title */}
                   <div className="absolute inset-x-5 bottom-5 z-10">
                     <p className="text-xs font-medium text-[#FFD400]">
-                      {speaker?.nameFa ?? 'لول‌آپ فارسی'}
+                      {speaker?.nameFa ?? 'لول‌آپ فارسی'} · خلاصه و نکته
                     </p>
                     <h3 className="font-disp mt-1 text-2xl leading-[1.2] text-[#ecebe6] [text-wrap:balance]">
                       {clip.titleFa}
@@ -152,6 +168,7 @@ export function ClipsSection({
             );
           })}
         </div>
+        )}
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowUp } from 'lucide-react';
-import { validateEmail } from '../utils/catalog';
+import { isSafeHttpUrl, sanitizeStoredLeads, validateEmail } from '../utils/catalog';
 
 interface ClosingLeadSceneProps {
   onGoToCatalog: () => void;
@@ -34,10 +34,7 @@ export function ClosingLeadScene({
     try {
       const raw = window.localStorage.getItem(LEADS_STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          existing = parsed.map((v) => String(v).toLowerCase());
-        }
+        existing = sanitizeStoredLeads(JSON.parse(raw));
       }
     } catch {
       existing = [];
@@ -55,6 +52,10 @@ export function ClosingLeadScene({
 
     try {
       if (leadEndpoint) {
+        const isSafeEndpoint = isSafeHttpUrl(leadEndpoint) || leadEndpoint.startsWith('/api/');
+        if (!isSafeEndpoint) {
+          throw new Error('Invalid lead endpoint');
+        }
         const resp = await fetch(leadEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -65,7 +66,7 @@ export function ClosingLeadScene({
         }
       }
 
-      const updated = [...existing, res.normalized];
+      const updated = sanitizeStoredLeads([...existing, res.normalized]);
       try {
         window.localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(updated));
       } catch {
@@ -118,7 +119,7 @@ export function ClosingLeadScene({
           <button
             type="button"
             onClick={onGoToSpeakers}
-            className="border-b border-[rgba(236,235,230,0.28)] py-2 text-sm font-bold text-[#9a9890] transition-colors hover:border-[#FFD400] hover:text-[#ecebe6]"
+            className="inline-flex min-h-[44px] items-center border-b border-[rgba(236,235,230,0.28)] px-2 py-2 text-sm font-bold text-[#9a9890] transition-colors hover:border-[#FFD400] hover:text-[#ecebe6]"
           >
             انتخاب سخنران دیگر
           </button>
@@ -157,7 +158,7 @@ export function ClosingLeadScene({
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
-                if (status === 'error') {
+                if (status === 'error' || status === 'ok') {
                   setStatus('idle');
                   setMessage('');
                 }
@@ -195,7 +196,7 @@ export function ClosingLeadScene({
         <button
           type="button"
           onClick={onBackToTop}
-          className="mt-10 inline-flex items-center gap-2 text-xs font-medium text-[#9a9890] transition-colors hover:text-[#ecebe6]"
+          className="mt-8 inline-flex min-h-[44px] items-center gap-2 px-3 text-xs font-medium text-[#9a9890] transition-colors hover:text-[#ecebe6]"
         >
           <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
           <span>برگرد به بالا</span>

@@ -18,7 +18,7 @@ export function TopBar({ cartCount, onOpenCart, onNavigate }: TopBarProps) {
             e.preventDefault();
             onNavigate('opening');
           }}
-          className="font-en shrink-0 whitespace-nowrap text-2xl tracking-[0.06em] text-[#ecebe6] transition-colors hover:text-[#FFD400]"
+          className="font-en inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-2xl tracking-[0.06em] text-[#ecebe6] transition-colors hover:text-[#FFD400] md:min-h-[40px]"
           aria-label="Level Up Farsi — خانه"
         >
           LEVEL UP
@@ -35,7 +35,7 @@ export function TopBar({ cartCount, onOpenCart, onNavigate }: TopBarProps) {
               e.preventDefault();
               onNavigate('speakers');
             }}
-            className="shrink-0 whitespace-nowrap py-1 transition-colors hover:text-[#ecebe6]"
+            className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-1 transition-colors hover:text-[#ecebe6]"
           >
             سخنرانان
           </a>
@@ -45,7 +45,7 @@ export function TopBar({ cartCount, onOpenCart, onNavigate }: TopBarProps) {
               e.preventDefault();
               onNavigate('catalog');
             }}
-            className="shrink-0 whitespace-nowrap py-1 transition-colors hover:text-[#ecebe6]"
+            className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-1 transition-colors hover:text-[#ecebe6]"
           >
             کاتالوگ
           </a>
@@ -55,7 +55,7 @@ export function TopBar({ cartCount, onOpenCart, onNavigate }: TopBarProps) {
               e.preventDefault();
               onNavigate('clips');
             }}
-            className="shrink-0 whitespace-nowrap py-1 transition-colors hover:text-[#ecebe6]"
+            className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-1 transition-colors hover:text-[#ecebe6]"
           >
             کلیپ‌ها
           </a>
@@ -65,7 +65,7 @@ export function TopBar({ cartCount, onOpenCart, onNavigate }: TopBarProps) {
               e.preventDefault();
               onNavigate('closing');
             }}
-            className="shrink-0 whitespace-nowrap py-1 transition-colors hover:text-[#ecebe6]"
+            className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap px-1 transition-colors hover:text-[#ecebe6]"
           >
             خبرنامه
           </a>
@@ -75,7 +75,7 @@ export function TopBar({ cartCount, onOpenCart, onNavigate }: TopBarProps) {
         <button
           type="button"
           onClick={onOpenCart}
-          className="inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#FFD400]/55 bg-[#FFD400]/12 px-4 py-1.5 text-sm font-bold text-[#FFD400] transition-colors hover:bg-[#FFD400] hover:text-[#080808]"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#FFD400]/55 bg-[#FFD400]/12 px-4 py-1.5 text-sm font-bold text-[#FFD400] transition-colors hover:bg-[#FFD400] hover:text-[#080808] md:min-h-[40px]"
           aria-label={`باز کردن سبد خرید (${toPersianDigits(cartCount)} کالا)`}
         >
           <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />

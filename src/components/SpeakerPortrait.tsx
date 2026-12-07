@@ -12,8 +12,8 @@ export function SpeakerPortrait({
   className = '',
   vignette = true,
 }: SpeakerPortraitProps) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const showImage = Boolean(speaker.portraitUrl) && !imgFailed;
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showImage = Boolean(speaker.portraitUrl) && failedUrl !== speaker.portraitUrl;
 
   if (showImage && speaker.portraitUrl) {
     if (speaker.isLogo) {
@@ -30,7 +30,7 @@ export function SpeakerPortrait({
               src={speaker.portraitUrl}
               alt={`لوگوی ${speaker.nameFa}`}
               referrerPolicy="no-referrer"
-              onError={() => setImgFailed(true)}
+              onError={() => setFailedUrl(speaker.portraitUrl)}
               style={{
                 WebkitMaskImage:
                   'radial-gradient(ellipse 68% 68% at 50% 52%, #000 58%, transparent 92%)',
@@ -54,7 +54,7 @@ export function SpeakerPortrait({
           src={speaker.portraitUrl}
           alt={`پرتره ${speaker.nameFa}`}
           referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
+          onError={() => setFailedUrl(speaker.portraitUrl)}
           className={`h-full w-full ${
             speaker.portraitCropClass ?? 'object-cover object-[center_18%] grayscale contrast-115'
           } ${vignette ? 'portrait-vignette' : ''}`}

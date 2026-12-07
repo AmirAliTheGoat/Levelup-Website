@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
   Minus,
@@ -19,6 +19,7 @@ import {
   type CheckoutFormInput,
   type OrderRecord,
 } from '../utils/catalog';
+import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 
 interface CartDrawerProps {
   open: boolean;
@@ -53,6 +54,18 @@ export function CartDrawer({
   });
   const [errors, setErrors] = useState<Partial<Record<keyof CheckoutFormInput, string>>>({});
   const [latestOrder, setLatestOrder] = useState<OrderRecord | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const drawerPanelRef = useRef<HTMLDivElement>(null);
+
+  useDialogFocusTrap(open, drawerPanelRef, closeBtnRef);
+
+  useEffect(() => {
+    if (!open) {
+      setLatestOrder(null);
+      setView('bag');
+      setErrors({});
+    }
+  }, [open]);
 
   if (!open) return null;
 
@@ -84,7 +97,10 @@ export function CartDrawer({
       .filter((x): x is NonNullable<typeof x> => x !== null);
 
     const newOrder: OrderRecord = {
-      orderCode: generateOrderCode(Date.now()),
+      orderCode: generateOrderCode(
+        Date.now(),
+        orders.map((o) => o.orderCode)
+      ),
       fullName: form.fullName.trim(),
       contact: form.contact.trim(),
       email: form.email.trim().toLowerCase(),
@@ -114,7 +130,11 @@ export function CartDrawer({
       />
 
       {/* Drawer Panel (anchored to end/left in RTL) */}
-      <div className="relative z-10 flex h-full w-full max-w-md flex-col border-r border-[rgba(236,235,230,0.14)] bg-[#0e0e0d] shadow-2xl">
+      <div
+        ref={drawerPanelRef}
+        tabIndex={-1}
+        className="relative z-10 flex h-full w-full max-w-md flex-col border-r border-[rgba(236,235,230,0.14)] bg-[#0e0e0d] shadow-2xl focus:outline-none"
+      >
         {/* Drawer Header */}
         <div className="flex items-center justify-between border-b border-[rgba(236,235,230,0.1)] px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -125,10 +145,11 @@ export function CartDrawer({
           </div>
 
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="بستن سبد خرید"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(236,235,230,0.16)] text-[#9a9890] transition-colors hover:border-[#FFD400] hover:text-[#ecebe6]"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(236,235,230,0.16)] text-[#9a9890] transition-colors hover:border-[#FFD400] hover:text-[#ecebe6]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -136,11 +157,17 @@ export function CartDrawer({
 
         {/* Sub-navigation when past orders exist */}
         {orders.length > 0 && (
-          <div className="grid grid-cols-2 gap-2 border-b border-[rgba(236,235,230,0.08)] px-5 py-3">
+          <div
+            role="tablist"
+            aria-label="بخش‌های سبد خرید"
+            className="grid grid-cols-2 gap-2 border-b border-[rgba(236,235,230,0.08)] px-5 py-3"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={view === 'bag'}
               onClick={() => setView('bag')}
-              className={`min-h-[38px] rounded-lg border text-xs font-bold transition-colors ${
+              className={`min-h-[44px] rounded-lg border text-xs font-bold transition-colors ${
                 view === 'bag'
                   ? 'border-[#FFD400]/70 bg-[#FFD400]/15 text-[#FFD400]'
                   : 'border-[rgba(236,235,230,0.12)] text-[#9a9890] hover:text-[#ecebe6]'
@@ -150,8 +177,10 @@ export function CartDrawer({
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={view === 'orders'}
               onClick={() => setView('orders')}
-              className={`min-h-[38px] rounded-lg border text-xs font-bold transition-colors ${
+              className={`min-h-[44px] rounded-lg border text-xs font-bold transition-colors ${
                 view === 'orders'
                   ? 'border-[#FFD400]/70 bg-[#FFD400]/15 text-[#FFD400]'
                   : 'border-[rgba(236,235,230,0.12)] text-[#9a9890] hover:text-[#ecebe6]'
@@ -168,7 +197,7 @@ export function CartDrawer({
             <div className="space-y-4">
               {orders.map((order) => (
                 <div
-                  key={order.orderCode}
+                  key={`${order.orderCode}-${order.createdAt}`}
                   className="rounded-xl border border-[rgba(236,235,230,0.12)] bg-[#141412] p-4"
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -295,30 +324,30 @@ export function CartDrawer({
                           type="button"
                           onClick={() => onRemoveItem(item.productId)}
                           aria-label={`حذف ${product.titleFa} از سبد خرید`}
-                          className="rounded-lg p-1.5 text-[#9a9890] transition-colors hover:bg-[rgba(255,123,123,0.12)] hover:text-[#ff7b7b]"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#9a9890] transition-colors hover:bg-[rgba(255,123,123,0.12)] hover:text-[#ff7b7b]"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
 
                       <div className="mt-3 flex items-center justify-between border-t border-[rgba(236,235,230,0.08)] pt-3">
-                        <div className="inline-flex items-center gap-2 rounded-full border border-[rgba(236,235,230,0.16)] bg-[#0b0b0a] p-1">
+                        <div className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(236,235,230,0.16)] bg-[#0b0b0a] p-1">
                           <button
                             type="button"
                             onClick={() => onUpdateQty(item.productId, -1)}
                             aria-label={`کاهش تعداد ${product.titleFa}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-full text-[#ecebe6] hover:bg-[rgba(236,235,230,0.1)] sm:h-7 sm:w-7"
+                            className="flex h-10 w-10 items-center justify-center rounded-full text-[#ecebe6] hover:bg-[rgba(236,235,230,0.1)] sm:h-8 sm:w-8"
                           >
                             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
-                          <span className="tabular-fa min-w-[20px] text-center text-xs font-bold text-[#ecebe6]">
+                          <span className="tabular-fa min-w-[22px] text-center text-xs font-bold text-[#ecebe6]">
                             {toPersianDigits(item.quantity)}
                           </span>
                           <button
                             type="button"
                             onClick={() => onUpdateQty(item.productId, 1)}
                             aria-label={`افزایش تعداد ${product.titleFa}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-full text-[#ecebe6] hover:bg-[rgba(236,235,230,0.1)] sm:h-7 sm:w-7"
+                            className="flex h-10 w-10 items-center justify-center rounded-full text-[#ecebe6] hover:bg-[rgba(236,235,230,0.1)] sm:h-8 sm:w-8"
                           >
                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>

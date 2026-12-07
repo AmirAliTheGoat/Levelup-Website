@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, RotateCcw, Search, ShoppingBag, X } from 'lucide-react';
 import {
   FORMAT_LABELS,
@@ -37,6 +37,15 @@ export function CatalogHub({
   onAddToCart,
 }: CatalogHubProps) {
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const addedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current !== null) {
+        window.clearTimeout(addedTimerRef.current);
+      }
+    };
+  }, []);
 
   const speakerMap = useMemo(
     () =>
@@ -61,8 +70,12 @@ export function CatalogHub({
   const handleQuickAdd = (product: Product) => {
     onAddToCart(product);
     setJustAddedId(product.id);
-    window.setTimeout(() => {
+    if (addedTimerRef.current !== null) {
+      window.clearTimeout(addedTimerRef.current);
+    }
+    addedTimerRef.current = window.setTimeout(() => {
       setJustAddedId((curr) => (curr === product.id ? null : curr));
+      addedTimerRef.current = null;
     }, 1500);
   };
 
@@ -98,7 +111,7 @@ export function CatalogHub({
               type="button"
               onClick={() => onChangeFilter({ ...filter, speakerId: 'all' })}
               aria-pressed={filter.speakerId === 'all'}
-              className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors md:text-sm ${
+              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors sm:min-h-[40px] md:text-sm ${
                 filter.speakerId === 'all'
                   ? 'border-[#FFD400] bg-[#FFD400] text-[#080808]'
                   : 'border-[rgba(236,235,230,0.16)] bg-transparent text-[#ecebe6]/85 hover:border-[rgba(236,235,230,0.38)]'
@@ -114,7 +127,7 @@ export function CatalogHub({
                   type="button"
                   onClick={() => onChangeFilter({ ...filter, speakerId: speaker.id })}
                   aria-pressed={active}
-                  className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors md:text-sm ${
+                  className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold transition-colors sm:min-h-[40px] md:text-sm ${
                     active
                       ? 'border-[#FFD400] bg-[#FFD400] text-[#080808]'
                       : 'border-[rgba(236,235,230,0.16)] bg-transparent text-[#ecebe6]/85 hover:border-[rgba(236,235,230,0.38)]'
@@ -142,7 +155,7 @@ export function CatalogHub({
                     type="button"
                     onClick={() => onChangeFilter({ ...filter, format: fmt })}
                     aria-pressed={active}
-                    className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-bold transition-colors active:scale-[0.98] ${
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-bold transition-colors active:scale-[0.98] sm:min-h-[40px] ${
                       active
                         ? 'border-[#FFD400]/75 bg-[#FFD400]/15 text-[#FFD400]'
                         : 'border-[rgba(236,235,230,0.12)] bg-[#161614] text-[#9a9890] hover:text-[#ecebe6]'
@@ -174,7 +187,7 @@ export function CatalogHub({
                     type="button"
                     onClick={() => onChangeFilter({ ...filter, query: '' })}
                     aria-label="پاک کردن عبارت جستجو"
-                    className="absolute top-1/2 left-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[#9a9890] hover:bg-[rgba(236,235,230,0.1)] hover:text-[#ecebe6]"
+                    className="absolute top-1/2 left-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-[#9a9890] hover:bg-[rgba(236,235,230,0.1)] hover:text-[#ecebe6]"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -239,16 +252,9 @@ export function CatalogHub({
               return (
                 <article
                   key={product.id}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-[rgba(236,235,230,0.12)] bg-[#10100f] transition-colors duration-200 hover:border-[rgba(255,212,0,0.45)]"
+                  className="group relative flex flex-col overflow-hidden rounded-2xl border border-[rgba(236,235,230,0.12)] bg-[#10100f] transition-colors duration-200 hover:border-[rgba(255,212,0,0.45)]"
                 >
-                  <button
-                    type="button"
-                    onClick={() => onOpenProduct(product)}
-                    className="block w-full text-right focus-visible:outline-none"
-                    aria-label={`مشاهده جزئیات ${product.titleFa}`}
-                  >
-                    <ProductArtwork product={product} speaker={speaker} />
-                  </button>
+                  <ProductArtwork product={product} speaker={speaker} />
 
                   <div className="flex flex-1 flex-col justify-between gap-5 p-5">
                     <div>
@@ -257,14 +263,8 @@ export function CatalogHub({
                         {product.formatLabelFa} · {speaker?.nameFa ?? 'لول‌آپ'} · {product.metaText}
                       </p>
 
-                      <h3 className="mt-2 text-lg font-black leading-snug text-[#ecebe6]">
-                        <button
-                          type="button"
-                          onClick={() => onOpenProduct(product)}
-                          className="text-right transition-colors hover:text-[#FFD400]"
-                        >
-                          {product.titleFa}
-                        </button>
+                      <h3 className="mt-2 text-lg font-black leading-snug text-[#ecebe6] transition-colors group-hover:text-[#FFD400]">
+                        {product.titleFa}
                       </h3>
 
                       <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#9a9890]">
@@ -285,14 +285,17 @@ export function CatalogHub({
                         <button
                           type="button"
                           onClick={() => onOpenProduct(product)}
-                          className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[rgba(236,235,230,0.2)] px-3 py-2 text-xs font-bold text-[#ecebe6] transition-colors hover:border-[#ecebe6] hover:bg-[rgba(236,235,230,0.06)]"
+                          className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[rgba(236,235,230,0.2)] px-3 py-2 text-xs font-bold text-[#ecebe6] transition-colors hover:border-[#ecebe6] hover:bg-[rgba(236,235,230,0.06)] before:absolute before:inset-0 before:z-0 before:content-['']"
                         >
-                          جزئیات اثر
+                          <span className="relative z-10">
+                            جزئیات اثر
+                            <span className="sr-only"> {product.titleFa}</span>
+                          </span>
                         </button>
                         <button
                           type="button"
                           onClick={() => handleQuickAdd(product)}
-                          className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-black transition-colors ${
+                          className={`relative z-10 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-black transition-colors ${
                             isAdded
                               ? 'bg-[#ecebe6] text-[#080808]'
                               : 'bg-[#FFD400] text-[#080808] hover:bg-[#ffe040]'
@@ -306,7 +309,10 @@ export function CatalogHub({
                           ) : (
                             <>
                               <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>افزودن به سبد</span>
+                              <span>
+                                افزودن به سبد
+                                <span className="sr-only"> {product.titleFa}</span>
+                              </span>
                             </>
                           )}
                         </button>

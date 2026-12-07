@@ -9,7 +9,7 @@ interface ProductArtworkProps {
 }
 
 export function ProductArtwork({ product, speaker, className = '' }: ProductArtworkProps) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const bgStyle =
     product.accentStyle === 'amber'
       ? 'radial-gradient(ellipse 80% 55% at 50% 18%, rgba(255,212,0,0.22), rgba(245,158,11,0.08) 45%, #0d0d0c 88%)'
@@ -17,7 +17,8 @@ export function ProductArtwork({ product, speaker, className = '' }: ProductArtw
         ? 'radial-gradient(ellipse 80% 55% at 50% 18%, rgba(236,235,230,0.16), rgba(141,140,134,0.06) 48%, #0c0c0b 88%)'
         : 'radial-gradient(ellipse 80% 55% at 50% 18%, rgba(236,235,230,0.12), transparent 60%), linear-gradient(165deg, #1b1b19 0%, #0b0b0a 100%)';
 
-  const hasPhoto = Boolean(speaker?.portraitUrl) && !imgFailed;
+  const portraitUrl = speaker?.portraitUrl ?? null;
+  const hasPhoto = Boolean(portraitUrl) && failedUrl !== portraitUrl;
 
   return (
     <div
@@ -25,17 +26,17 @@ export function ProductArtwork({ product, speaker, className = '' }: ProductArtw
       style={{ background: bgStyle }}
     >
       {/* Subtle monochrome portrait or logo wash behind editorial cover frame */}
-      {hasPhoto && speaker?.portraitUrl && (
-        speaker.isLogo ? (
+      {hasPhoto && portraitUrl && (
+        speaker?.isLogo ? (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 flex items-center justify-center p-10 opacity-30 transition-transform duration-500 group-hover:scale-105"
           >
             <img
-              src={speaker.portraitUrl}
+              src={portraitUrl}
               alt=""
               referrerPolicy="no-referrer"
-              onError={() => setImgFailed(true)}
+              onError={() => setFailedUrl(portraitUrl)}
               style={{
                 WebkitMaskImage:
                   'radial-gradient(ellipse 68% 68% at 50% 52%, #000 58%, transparent 92%)',
@@ -47,13 +48,13 @@ export function ProductArtwork({ product, speaker, className = '' }: ProductArtw
           </div>
         ) : (
           <img
-            src={speaker.portraitUrl}
+            src={portraitUrl}
             alt=""
             aria-hidden="true"
             referrerPolicy="no-referrer"
-            onError={() => setImgFailed(true)}
+            onError={() => setFailedUrl(portraitUrl)}
             className={`pointer-events-none absolute inset-0 h-full w-full opacity-40 transition-transform duration-500 group-hover:scale-110 ${
-              speaker.portraitCropClass ?? 'object-cover object-[center_20%] grayscale contrast-125'
+              speaker?.portraitCropClass ?? 'object-cover object-[center_20%] grayscale contrast-125'
             }`}
           />
         )
@@ -97,11 +98,11 @@ export function ProductArtwork({ product, speaker, className = '' }: ProductArtw
         )}
 
         <div className="mt-auto">
-          <p className="font-en text-xs tracking-[0.22em] text-[#FFD400]/90">
-            {product.titleEn}
+          <p className="text-xs font-bold text-[#FFD400]">
+            {product.formatLabelFa}
           </p>
-          <p className="font-disp mt-1 text-2xl leading-[1.18] text-[#ecebe6] [text-wrap:balance]">
-            {product.titleFa}
+          <p className="font-en mt-1 text-sm tracking-[0.22em] text-[#ecebe6]/90 [text-wrap:balance]">
+            {product.titleEn}
           </p>
         </div>
       </div>

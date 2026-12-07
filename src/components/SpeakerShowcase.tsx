@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import gsap from 'gsap';
 import { ArrowDownLeft, Check, Link2 } from 'lucide-react';
 import type { Product, Speaker } from '../data/catalog';
@@ -23,6 +23,8 @@ export function SpeakerShowcase({
   onFilterCatalogBySpeaker,
 }: SpeakerShowcaseProps) {
   const stageRef = useRef<HTMLDivElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   const speakerProducts = products.filter((p) => p.speakerId === activeSpeaker.id);
@@ -47,16 +49,53 @@ export function SpeakerShowcase({
     return () => ctx.revert();
   }, [activeSpeaker.id, reducedMotion]);
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const scheduleResetCopied = () => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedSlug(null);
+      copyTimerRef.current = null;
+    }, 2200);
+  };
+
   const handleCopyLink = async () => {
     const shareUrl = `${window.location.origin}${window.location.pathname}#speaker/${activeSpeaker.slug}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopiedSlug(activeSpeaker.slug);
-      setTimeout(() => setCopiedSlug(null), 2200);
+      scheduleResetCopied();
     } catch {
       window.location.hash = `speaker/${activeSpeaker.slug}`;
       setCopiedSlug(activeSpeaker.slug);
-      setTimeout(() => setCopiedSlug(null), 2200);
+      scheduleResetCopied();
+    }
+  };
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    let nextIdx: number | null = null;
+    // In RTL, ArrowLeft moves forward (next) and ArrowRight moves backward (prev)
+    if (e.key === 'ArrowLeft') {
+      nextIdx = (idx + 1) % speakers.length;
+    } else if (e.key === 'ArrowRight') {
+      nextIdx = (idx - 1 + speakers.length) % speakers.length;
+    } else if (e.key === 'Home') {
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      nextIdx = speakers.length - 1;
+    }
+    if (nextIdx !== null) {
+      e.preventDefault();
+      onSelectSpeaker(speakers[nextIdx].id);
+      tabRefs.current[nextIdx]?.focus();
     }
   };
 
@@ -71,14 +110,14 @@ export function SpeakerShowcase({
         <div className="mb-8 flex flex-col justify-between gap-4 md:mb-10 md:flex-row md:items-end">
           <div>
             <p className="text-sm font-medium text-[#9a9890]">
-              ۰۱. داشبورد انتخاب سخنران
+              ۰۱. داشبورد انتخاب نویسنده
             </p>
             <h2 className="font-disp mt-1 text-4xl leading-[1.15] text-[#ecebe6] md:text-5xl">
-              سخنرانت رو انتخاب کن<span className="text-[#FFD400]">.</span>
+              نویسنده‌ات رو انتخاب کن<span className="text-[#FFD400]">.</span>
             </h2>
           </div>
           <p className="max-w-md text-sm leading-relaxed text-[#9a9890]">
-            هر سخنران صفحهٔ اختصاصی و لینک مستقیم برای پست‌های اینستاگرام دارد. روی هر چهره کلیک کن تا
+            هر نویسنده صفحهٔ اختصاصی و لینک مستقیم برای پست‌های اینستاگرام دارد. روی هر چهره کلیک کن تا
             آثار و فضای فکری‌اش باز شود.
           </p>
         </div>
@@ -94,16 +133,23 @@ export function SpeakerShowcase({
           aria-label="فهرست سخنرانان"
           className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-5 px-5 pb-3 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-6"
         >
-          {speakers.map((speaker) => {
+          {speakers.map((speaker, idx) => {
             const isActive = speaker.id === activeSpeaker.id;
             const count = products.filter((p) => p.speakerId === speaker.id).length;
             return (
               <button
                 key={speaker.id}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
+                id={`speaker-tab-${speaker.id}`}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
+                aria-controls="speaker-stage-panel"
+                tabIndex={isActive ? 0 : -1}
                 onClick={() => onSelectSpeaker(speaker.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 className={`group relative flex w-[142px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border text-right transition-all duration-200 active:scale-[0.98] md:w-auto ${
                   isActive
                     ? 'border-[#FFD400] bg-[#151513] shadow-[0_0_0_1px_rgba(255,212,0,0.35)]'
@@ -148,6 +194,7 @@ export function SpeakerShowcase({
 
         {/* Active Speaker Cinematic Spotlight Stage */}
         <div
+          id="speaker-stage-panel"
           ref={stageRef}
           role="tabpanel"
           aria-label={`صحنهٔ اختصاصی ${activeSpeaker.nameFa}`}
@@ -171,7 +218,7 @@ export function SpeakerShowcase({
             </div>
 
             {/* Editorial Narrative & Actions Column */}
-            <div className="flex flex-col justify-between gap-6 p-6 md:p-10 lg:col-span-7 lg:p-12">
+            <div className="flex flex-col justify-between gap-6 p-6 text-right md:p-10 lg:col-span-7 lg:p-12">
               <div className="space-y-4">
                 <div className="stage-anim flex flex-wrap items-center gap-2 text-xs font-medium text-[#9a9890]">
                   <span>{activeSpeaker.isOriginal ? 'مجموعهٔ اورجینال لول‌آپ' : 'سخنران برگزیده'}</span>
@@ -186,7 +233,7 @@ export function SpeakerShowcase({
                     {activeSpeaker.nameFa}
                     <span className="text-[#FFD400]">.</span>
                   </h3>
-                  <p className="font-en mt-1 text-sm tracking-[0.34em] text-[#9a9890]">
+                  <p className="font-en mt-1 text-right text-sm tracking-[0.34em] text-[#9a9890]">
                     {activeSpeaker.nameEn}
                   </p>
                 </div>
@@ -196,7 +243,14 @@ export function SpeakerShowcase({
                 </blockquote>
 
                 <p className="stage-anim max-w-2xl text-sm leading-7 font-medium text-[#9a9890] md:text-base">
-                  {activeSpeaker.bioFa}
+                  {activeSpeaker.bioFa.split('@levelup.farsi').map((part, i, arr) => (
+                    <span key={i}>
+                      {part}
+                      {i < arr.length - 1 && (
+                        <span className="font-mono-ltr text-[#ecebe6]/85">@levelup.farsi</span>
+                      )}
+                    </span>
+                  ))}
                 </p>
               </div>
 

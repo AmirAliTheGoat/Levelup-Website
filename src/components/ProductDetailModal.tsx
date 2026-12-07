@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import { Check, ExternalLink, ShieldCheck, ShoppingBag, X } from 'lucide-react';
 import type { Product, Speaker } from '../data/catalog';
-import { formatToman } from '../utils/catalog';
+import { formatToman, isSafeHttpUrl } from '../utils/catalog';
+import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { ProductArtwork } from './ProductArtwork';
 
 interface ProductDetailModalProps {
@@ -16,7 +18,13 @@ export function ProductDetailModal({
   onClose,
   onAddToCart,
 }: ProductDetailModalProps) {
+  const dialogPanelRef = useRef<HTMLDivElement>(null);
+
+  useDialogFocusTrap(Boolean(product), dialogPanelRef);
+
   if (!product) return null;
+
+  const safeExternalUrl = isSafeHttpUrl(product.externalBuyUrl) ? product.externalBuyUrl : undefined;
 
   return (
     <div
@@ -33,7 +41,11 @@ export function ProductDetailModal({
       />
 
       {/* Modal Panel (Bottom sheet on mobile, centered card on desktop) */}
-      <div className="relative z-10 flex max-h-[90svh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-b-0 border-[rgba(236,235,230,0.16)] bg-[#10100f] shadow-2xl md:rounded-2xl md:border-b">
+      <div
+        ref={dialogPanelRef}
+        tabIndex={-1}
+        className="relative z-10 flex max-h-[90svh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl border border-b-0 border-[rgba(236,235,230,0.16)] bg-[#10100f] shadow-2xl focus:outline-none md:rounded-2xl md:border-b"
+      >
         {/* Mobile sheet header with grab handle & non-overlapping close button */}
         <div className="flex shrink-0 items-center justify-between border-b border-[rgba(236,235,230,0.08)] px-4 pt-2.5 pb-2.5 md:hidden">
           <span className="text-xs font-bold text-[#9a9890]">جزئیات اثر</span>
@@ -45,7 +57,7 @@ export function ProductDetailModal({
             type="button"
             onClick={onClose}
             aria-label="بستن جزئیات محصول"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(236,235,230,0.18)] bg-[#141412] text-[#ecebe6] active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(236,235,230,0.18)] bg-[#141412] text-[#ecebe6] active:scale-95"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -56,7 +68,7 @@ export function ProductDetailModal({
           type="button"
           onClick={onClose}
           aria-label="بستن جزئیات محصول"
-          className="absolute top-4 left-4 z-30 hidden h-10 w-10 items-center justify-center rounded-full border border-[rgba(236,235,230,0.22)] bg-[#080808]/90 text-[#ecebe6] transition-colors hover:border-[#FFD400] hover:text-[#FFD400] md:flex"
+          className="absolute top-4 left-4 z-30 hidden h-11 w-11 items-center justify-center rounded-full border border-[rgba(236,235,230,0.22)] bg-[#080808]/90 text-[#ecebe6] transition-colors hover:border-[#FFD400] hover:text-[#FFD400] md:flex"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -72,7 +84,7 @@ export function ProductDetailModal({
           </div>
 
           {/* Details Column */}
-          <div className="flex flex-col justify-between gap-5 p-5 md:col-span-7 md:gap-6 md:p-8">
+          <div className="flex flex-col justify-between gap-5 p-5 text-right md:col-span-7 md:gap-6 md:p-8">
             <div className="space-y-4">
               <p className="text-xs font-medium text-[#9a9890]">
                 {product.formatLabelFa} · {speaker?.nameFa ?? 'لول‌آپ فارسی'} · {product.metaText}
@@ -86,7 +98,7 @@ export function ProductDetailModal({
                   {product.titleFa}
                   <span className="text-[#FFD400]">.</span>
                 </h2>
-                <p className="font-en mt-1 text-xs tracking-[0.26em] text-[#9a9890]">
+                <p className="font-en mt-1 text-right text-xs tracking-[0.26em] text-[#9a9890]">
                   {product.titleEn}
                 </p>
               </div>
@@ -139,9 +151,9 @@ export function ProductDetailModal({
                   <span>افزودن به سبد خرید</span>
                 </button>
 
-                {product.externalBuyUrl && (
+                {safeExternalUrl && (
                   <a
-                    href={product.externalBuyUrl}
+                    href={safeExternalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex min-h-[48px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[rgba(236,235,230,0.2)] px-4 py-2.5 text-xs font-bold text-[#ecebe6] transition-colors hover:border-[#FFD400] hover:text-[#FFD400]"
@@ -167,17 +179,30 @@ export function ProductDetailModal({
               <span className="text-[11px] font-medium text-[#9a9890]">تومان</span>
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              onAddToCart(product);
-              onClose();
-            }}
-            className="inline-flex min-h-[48px] flex-1 max-w-[210px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#FFD400] px-5 py-2.5 text-sm font-black text-[#080808] active:scale-[0.98]"
-          >
-            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-            <span>افزودن به سبد خرید</span>
-          </button>
+          <div className="flex flex-1 items-center justify-end gap-2">
+            {safeExternalUrl && (
+              <a
+                href={safeExternalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="خرید مستقیم"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[rgba(236,235,230,0.2)] text-[#ecebe6] transition-colors hover:border-[#FFD400] hover:text-[#FFD400]"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                onAddToCart(product);
+                onClose();
+              }}
+              className="inline-flex min-h-[48px] flex-1 max-w-[210px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#FFD400] px-5 py-2.5 text-sm font-black text-[#080808] active:scale-[0.98]"
+            >
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+              <span>افزودن به سبد خرید</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
